@@ -163,7 +163,8 @@ if (filmRoot) {
             ${f.colorReason ? `<span class="reason">${esc(f.colorReason)}</span>` : ""}</dd>
         </dl>
 
-        ${section("첫인상", firstLook)}
+        ${section("감상", firstLook)}
+        ${section("알고 보면 좋은 것", prose(f.hint))}
 
         <!-- 여기부터 스포일러: 처음엔 흐리게 가려져 있음 -->
         <div class="gate">
@@ -172,6 +173,7 @@ if (filmRoot) {
         </div>
 
         <div class="spoiler is-hidden" id="spoiler" inert>
+          ${section("배경 지식", prose(f.background))}
           ${section("핵심 장면", scene)}
           ${section("영화적 선택", choices)}
           ${section("상징", symbols)}
