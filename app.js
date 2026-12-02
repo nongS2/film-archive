@@ -16,6 +16,62 @@ function inkOn(hex) {
   return (0.299 * r + 0.587 * g + 0.114 * b) / 255 > 0.6 ? "#000" : "#fff";
 }
 
+// 대표 색을 밝고 선명하게 바꾼 색 (그라데이션용). 어두운 색을 그대로 섞으면 회색처럼 탁해져서.
+function vivid(hex, light) {
+  const n = parseInt(hex.replace("#", ""), 16);
+  let r = ((n >> 16) & 255) / 255, g = ((n >> 8) & 255) / 255, b = (n & 255) / 255;
+  const max = Math.max(r, g, b), min = Math.min(r, g, b), d = max - min;
+  let h = 0, s = 0;
+  const l = (max + min) / 2;
+  if (d) {
+    s = d / (1 - Math.abs(2 * l - 1));
+    h = max === r ? ((g - b) / d) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+    h *= 60; if (h < 0) h += 360;
+  }
+  return `hsl(${Math.round(h)} ${Math.round(Math.max(s, 0.45) * 100)}% ${Math.round(light * 100)}%)`;
+}
+
+// 대표 색이 어두운 영화는 분석 페이지를 검은 배경으로 (false로 바꾸면 항상 흰 배경)
+const DARK_FOR_DARK_FILMS = true;
+
+// 화면 전환 효과 켜고 끄기
+const FX = {
+  fade: true,     // 1. 영화관 불이 꺼지듯 화면이 어두워진 뒤 넘어감
+  morph: true,    // 2. 포스터가 커지며 분석 페이지 포스터 자리로 이어짐 (크롬·사파리 최신)
+  preview: false, // 3. 어두운 영화 포스터에 마우스를 올리면 메인이 미리 어두워짐
+};
+
+const isDarkFilm = f => DARK_FOR_DARK_FILMS && inkOn(f.color) === "#fff";
+
+// 1. 커튼: 화면 전체를 덮는 막. 열고 닫으면서 색을 바꿈
+const curtain = document.createElement("div");
+curtain.className = "curtain";
+document.body.appendChild(curtain);
+
+function leaveTo(url, color) {
+  if (!FX.fade || matchMedia("(prefers-reduced-motion: reduce)").matches) { location.href = url; return; }
+  curtain.style.background = color;
+  curtain.classList.add("on");
+  setTimeout(() => { location.href = url; }, 450);
+}
+// 페이지가 열릴 때: 이전 페이지에서 닫힌 커튼 색으로 시작해서 천천히 걷힘
+try {
+  const from = sessionStorage.getItem("curtain");
+  if (FX.fade && from) {
+    curtain.style.background = from;
+    curtain.classList.add("on", "instant");
+    requestAnimationFrame(() => requestAnimationFrame(() => curtain.classList.remove("on", "instant")));
+  }
+  sessionStorage.removeItem("curtain");
+} catch (e) {}
+// 뒤로 가기로 돌아왔을 때 커튼이 덮인 채로 남지 않게
+window.addEventListener("pageshow", e => { if (e.persisted) curtain.classList.remove("on"); });
+
+function goWithCurtain(url, color) {
+  try { sessionStorage.setItem("curtain", color); } catch (e) {}
+  leaveTo(url, color);
+}
+
 const GOAL = 8; // 목표 편수 → 남은 칸만큼 빈 자리를 보여 줌
 
 
@@ -26,12 +82,13 @@ const shelf = document.getElementById("shelf");
 
 if (shelf) {
   const caption = document.getElementById("caption");
+  const glow = document.getElementById("glow");
   const hint = FILMS.length
-    ? "포스터를 누르면 분석을 볼 수 있어요."
-    : "첫 번째 기록을 준비하고 있어요.";
+    ? "Select a poster to read the analysis."
+    : "First entry coming soon.";
 
   caption.textContent = hint;
-  document.getElementById("count").textContent = `${FILMS.length}편 기록 / 목표 ${GOAL}편`;
+  document.getElementById("count").textContent = `${FILMS.length} / ${GOAL} films`;
 
   const slots = Math.max(GOAL, FILMS.length);
 
@@ -55,7 +112,8 @@ if (shelf) {
     card.setAttribute("aria-label", `${f.title} (${f.year}) 분석 보기`);
 
     if (f.poster) {
-      card.innerHTML = `<img src="${esc(f.poster)}" alt="" loading="lazy">`;
+      card.innerHTML = `<img src="${esc(f.poster)}" alt="" loading="lazy" onerror="this.remove()">`;
+      if (FX.morph) card.firstChild.style.viewTransitionName = `poster-${f.id}`;
     } else {
       // 포스터가 없으면 대표 색 블록
       card.classList.add("block");
@@ -65,18 +123,31 @@ if (shelf) {
 
     // 마우스를 올리면: 배경이 그 영화의 대표 색으로 살짝 물듦 + 캡션 변경
     const show = () => {
-      document.body.style.setProperty("--wash", `color-mix(in srgb, ${f.color} 16%, #fff)`);
+      // 화면 아래에서 대표 색 빛이 번지는 그라데이션
+      glow.style.setProperty("--glow", vivid(f.color, 0.62));
+      glow.style.setProperty("--glow-deep", vivid(f.color, 0.30));
+      glow.classList.add("on");
+      if (FX.preview && isDarkFilm(f)) document.body.classList.add("dim");
       caption.innerHTML = `<b>${esc(f.title)}</b> <span class="mute">${esc(f.year)}</span>`
         + (f.oneLine ? `<span class="line">${esc(f.oneLine)}</span>` : "");
     };
     const hide = () => {
-      document.body.style.removeProperty("--wash");
+      glow.classList.remove("on");
+      document.body.classList.remove("dim");
       caption.textContent = hint;
     };
     card.addEventListener("mouseenter", show);
     card.addEventListener("focus", show);
     card.addEventListener("mouseleave", hide);
     card.addEventListener("blur", hide);
+
+    // 누르면: 커튼을 그 영화 배경색(검정 또는 흰색)으로 닫고 넘어감
+    card.addEventListener("click", e => {
+      if (!FX.fade || e.metaKey || e.ctrlKey) return;
+      e.preventDefault();
+      if (FX.morph) { card.style.position = "relative"; card.style.zIndex = "101"; } // 누른 포스터는 커튼 위에 남겨 둠
+      goWithCurtain(card.href, isDarkFilm(f) ? "#000" : "#fff");
+    });
 
     shelf.appendChild(card);
   }
@@ -93,10 +164,21 @@ if (filmRoot) {
   const f = FILMS.find(x => x.id === id);
 
   if (!f) {
-    filmRoot.innerHTML = `<p class="missing">이 영화를 찾을 수 없어요. <a href="./">목록으로 돌아가기</a></p>`;
+    filmRoot.innerHTML = `<p class="missing">Film not found. <a href="./">Back to all films</a></p>`;
   } else {
-    document.title = `${f.title} | 영화 아카이브`;
+    document.title = `${f.title} | Film Archive`;
     document.body.style.setProperty("--film", f.color);
+    document.body.style.setProperty("--film-ink", inkOn(f.color));
+    document.body.style.setProperty("--film-soft", vivid(f.color, 0.62)); // 흰 배경용 밝은 색
+    document.body.style.setProperty("--film-deep", vivid(f.color, 0.30)); // 검은 배경용 빛
+    if (isDarkFilm(f)) document.body.classList.add("is-dark");
+
+    // 목록으로 돌아갈 때는 흰 커튼
+    document.querySelectorAll('a[href="./"]').forEach(a => a.addEventListener("click", e => {
+      if (!FX.fade || e.metaKey || e.ctrlKey) return;
+      e.preventDefault();
+      goWithCurtain(a.href, "#fff");
+    }));
 
     // ── 용어 설명: 글 속 용어를 찾아서, 처음 나올 때 한 번만 버튼으로 바꿈 ──
     const glossary = (typeof GLOSSARY !== "undefined") ? GLOSSARY : {};
@@ -145,7 +227,7 @@ if (filmRoot) {
     filmRoot.innerHTML = `
       <div class="film-side">
         <div class="film-poster">
-          ${f.poster ? `<img src="${esc(f.poster)}" alt="${esc(f.title)} 포스터">` : ""}
+          ${f.poster ? `<img src="${esc(f.poster)}" alt="${esc(f.title)} 포스터" onerror="this.remove()"${FX.morph ? ` style="view-transition-name: poster-${esc(f.id)}"` : ""}>` : ""}
         </div>
         ${f.poster ? `<p class="credit">포스터 © 각 제작·배급사</p>` : ""}
       </div>
@@ -168,8 +250,8 @@ if (filmRoot) {
 
         <!-- 여기부터 스포일러: 처음엔 흐리게 가려져 있음 -->
         <div class="gate">
-          <p>여기부터 결말을 포함한 내용이 있어요.</p>
-          <button type="button" class="gate-btn" aria-controls="spoiler" aria-expanded="false">스포일러 보기</button>
+          <p><b>Spoilers ahead.</b> <span>The ending is discussed below.</span></p>
+          <button type="button" class="gate-btn" aria-controls="spoiler" aria-expanded="false">Reveal</button>
         </div>
 
         <div class="spoiler is-hidden" id="spoiler" inert>
@@ -189,7 +271,7 @@ if (filmRoot) {
     btn.addEventListener("click", () => {
       const hidden = spoiler.classList.toggle("is-hidden");
       spoiler.inert = hidden;                        // 가려져 있을 땐 클릭·선택·읽기 막기
-      btn.textContent = hidden ? "스포일러 보기" : "다시 가리기";
+      btn.textContent = hidden ? "Reveal" : "Hide";
       btn.setAttribute("aria-expanded", String(!hidden));
     });
 

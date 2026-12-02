@@ -20,8 +20,7 @@ body {
   font-size: 15px;
   line-height: 1.6;
   color: var(--ink);
-  background: var(--wash);
-  transition: background-color .5s ease;
+  background: var(--paper);
   word-break: keep-all;          /* 한글이 단어 중간에서 줄바꿈되지 않게 */
   -webkit-font-smoothing: antialiased;
 }
@@ -37,15 +36,109 @@ img { display: block; width: 100%; height: 100%; object-fit: cover; }
    상단 바
    ========================================= */
 .top {
+  position: sticky;
+  top: 0;
+  z-index: 5;
   display: flex;
   justify-content: space-between;
   align-items: baseline;
-  padding: 20px 24px;
+  padding: 16px 24px;
   font-size: 13px;
+  letter-spacing: -0.01em;
+  background: rgba(255, 255, 255, .55);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  backdrop-filter: saturate(180%) blur(20px);
 }
 .top .name { font-weight: 600; }
 .top .meta { color: var(--mute); font-variant-numeric: tabular-nums; }
-.top a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.top a { transition: opacity .2s ease; }
+.top a:hover { opacity: .55; }
+
+/* 메인: 포스터 아래에서 번지는 대표 색 빛 */
+.glow {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity .8s ease;
+  background:
+    radial-gradient(110% 65% at 50% 110%,
+      color-mix(in srgb, var(--glow, #fff) 70%, #fff) 0%,
+      color-mix(in srgb, var(--glow, #fff) 28%, #fff) 38%,
+      rgba(255, 255, 255, 0) 72%);
+}
+.glow.on { opacity: 1; }
+
+/* 3. 어두운 영화 미리보기: 메인 전체가 어두워짐 */
+body { transition: background-color .7s ease, color .7s ease; }
+body.dim {
+  --paper: #000000;
+  --ink:   #f5f5f7;
+  --mute:  #8e8e93;
+  --empty: rgba(255, 255, 255, .06);
+  background-color: #000;
+  color: var(--ink);
+}
+body.dim .top { background: rgba(0, 0, 0, .45); }
+body.dim .glow {
+  background:
+    radial-gradient(110% 65% at 50% 110%,
+      var(--glow-deep, #000) 0%,
+      color-mix(in srgb, var(--glow-deep, #000) 35%, #000) 40%,
+      rgba(0, 0, 0, 0) 72%);
+}
+
+/* 1. 커튼 */
+.curtain {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity .45s ease;
+}
+.curtain.on { opacity: 1; }
+.curtain.instant { transition: none; }
+
+/* 2. 페이지 사이 전환 (지원하는 브라우저만) */
+@view-transition { navigation: auto; }
+::view-transition-group(*) { animation-duration: .55s; animation-timing-function: cubic-bezier(.2, .8, .2, 1); }
+
+/* 분석 페이지: 위쪽에서 아래로 옅어지는 대표 색 그라데이션 */
+body.film-page {
+  background:
+    radial-gradient(120% 70% at 50% -15%,
+      color-mix(in srgb, var(--film-soft) 55%, #fff) 0%,
+      color-mix(in srgb, var(--film-soft) 18%, #fff) 45%,
+      #fff 80%) top / 100% 130vh no-repeat,
+    #fff;
+}
+body.film-page .top { background: rgba(255, 255, 255, .4); }
+
+/* 어두운 영화: 검은 배경 + 대표 색 빛 */
+body.film-page.is-dark {
+  --paper: #000000;
+  --ink:   #f5f5f7;
+  --mute:  #8e8e93;
+  --line:  rgba(255, 255, 255, .14);
+  color: var(--ink);
+  background:
+    radial-gradient(110% 70% at 50% -15%,
+      var(--film-deep) 0%,
+      color-mix(in srgb, var(--film-deep) 35%, #000) 40%,
+      #000 78%) top / 100% 130vh no-repeat,
+    #000;
+}
+body.is-dark .top { background: rgba(0, 0, 0, .45); }
+body.is-dark .gate {
+  background: rgba(28, 28, 30, .72);
+  border-color: rgba(255, 255, 255, .08);
+  box-shadow: 0 10px 40px -12px rgba(0, 0, 0, .8);
+}
+body.is-dark .gate-btn { background: var(--film-soft); color: #000; }
+body.is-dark .verdict { border-left-color: var(--film-soft); }
+body.is-dark .facts .chip { outline: 1px solid rgba(255, 255, 255, .35); }
 
 
 /* =========================================
@@ -94,6 +187,9 @@ img { display: block; width: 100%; height: 100%; object-fit: cover; }
   transition: opacity .35s ease, transform .35s ease;
 }
 
+/* 포스터가 아직 없거나 안 불러와지면 대표 색이 보이게 */
+a.card { background: var(--film); }
+
 .card.block {
   background: var(--film);
   display: flex;
@@ -126,7 +222,7 @@ a.card:focus-visible {
 
 .film-side {
   position: sticky;
-  top: 24px;
+  top: 72px;
   align-self: start;
 }
 .film-poster {
@@ -168,7 +264,7 @@ a.card:focus-visible {
 .film h2 {
   padding-top: 12px;
   margin-bottom: 20px;
-  border-top: 1px solid var(--ink);
+  border-top: 1px solid var(--line);
   font-size: 14px;
   font-weight: 600;
 }
@@ -226,22 +322,33 @@ a.card:focus-visible {
   align-items: center;
   gap: 16px;
   margin-top: 72px;
-  padding: 16px 0;
-  border-top: 1px solid var(--ink);
-  border-bottom: 1px solid var(--ink);
+  padding: 10px 10px 10px 24px;
+  border: 1px solid rgba(0, 0, 0, .06);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .72);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  backdrop-filter: saturate(180%) blur(20px);
+  box-shadow: 0 10px 40px -12px rgba(0, 0, 0, .18);
   font-size: 14px;
+  letter-spacing: -0.01em;
 }
+.gate b { font-weight: 600; }
+.gate span { color: var(--mute); }
 .gate-btn {
   flex-shrink: 0;
-  padding: 8px 16px;
-  border: 1px solid var(--ink);
+  min-width: 96px;
+  padding: 10px 22px;
+  border: 0;
   border-radius: 999px;
-  background: var(--paper);
-  color: var(--ink);
+  background: var(--film, var(--ink));
+  color: var(--film-ink, #fff);
   font: inherit;
+  font-weight: 500;
   cursor: pointer;
+  transition: transform .2s ease, opacity .2s ease;
 }
-.gate-btn:hover { background: var(--ink); color: var(--paper); }
+.gate-btn:hover { opacity: .85; }
+.gate-btn:active { transform: scale(.97); }
 
 .spoiler { transition: filter .4s ease, opacity .4s ease; }
 .spoiler.is-hidden {
@@ -289,6 +396,7 @@ a.card:focus-visible {
    ========================================= */
 @media (max-width: 720px) {
   .top { padding: 16px; }
+  .gate span { display: none; }
   .intro { padding: 64px 16px; }
   .intro p { margin-left: 0; }
   .caption { padding: 0 16px 12px; }
