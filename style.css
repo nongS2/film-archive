@@ -187,6 +187,23 @@ body.is-dark .facts .chip { outline: 1px solid rgba(255, 255, 255, .35); }
   transition: opacity .35s ease, transform .35s ease;
 }
 
+/* 분석 전인 영화: 흐린 흑백 포스터 */
+.card.upcoming { cursor: default; }
+.card.upcoming img {
+  opacity: .35;
+  filter: grayscale(1);
+  transition: opacity .4s ease, filter .4s ease;
+}
+.card.upcoming:hover img,
+.card.upcoming:focus-visible img { opacity: .7; filter: grayscale(.3); }
+.card.upcoming > span {
+  position: absolute;
+  inset: auto 10px 10px 10px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--mute);
+}
+
 /* 포스터가 아직 없거나 안 불러와지면 대표 색이 보이게 */
 a.card { background: var(--film); }
 

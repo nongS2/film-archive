@@ -78,6 +78,13 @@ const FILMS = [
     takeaway: `영화 초반에 등장한 미니어처가 가장 인상 깊게 남았다. 영화를 다 보고 나서 다시 생각해 보니, 처음에는 단순한 모형이라고 생각했던 미니어처가 사실 가족의 이미 정해진 운명을 보여주고 있었다는 생각이 들었다. 가족들은 자신의 의지대로 살아가는 것처럼 보여도 결국 정해진 운명에서 벗어나지 못했고, 그 모습이 이미 만들어진 미니어처 공간과 닮아 있었다. 영화의 제목이기도 한 「유전」 역시 단순히 무언가를 물려받는다는 의미를 넘어, 가족에게 이어지는 운명까지 포함하고 있다는 것을 이해하게 되었다.`,
   },
 
+  // ───── 분석 예정 (upcoming: true → 메인에 흐린 포스터만, 클릭 X) ─────
+  // 분석을 마치면 upcoming 줄을 지우고 아래 [영화 틀]의 칸을 채우면 돼.
+  { id: "midsommar",   title: "미드소마",  year: 2019, poster: "midsommar.jpg", upcoming: true },
+  { id: "odyssey",     title: "오디세이",  year: 2026, poster: "odyssey.jpg",   upcoming: true },
+  { id: "up",          title: "업",        year: 2009, poster: "up.jpg",        upcoming: true },
+  { id: "begin-again", title: "비긴 어게인", year: 2013, poster: "begin-again.jpg", upcoming: true },
+
   // ───── [영화 틀] 다음 영화는 여기부터 복사 ─────
   // {
   //   id: "film-02",                       // 주소에 쓰일 이름 (영어·숫자, 띄어쓰기 X)

@@ -83,12 +83,13 @@ const shelf = document.getElementById("shelf");
 if (shelf) {
   const caption = document.getElementById("caption");
   const glow = document.getElementById("glow");
-  const hint = FILMS.length
+  const done = FILMS.filter(f => !f.upcoming).length; // 분석을 마친 영화 수
+  const hint = done
     ? "Select a poster to read the analysis."
     : "First entry coming soon.";
 
   caption.textContent = hint;
-  document.getElementById("count").textContent = `${FILMS.length} / ${GOAL} films`;
+  document.getElementById("count").textContent = `${done} / ${GOAL} films`;
 
   const slots = Math.max(GOAL, FILMS.length);
 
@@ -101,6 +102,27 @@ if (shelf) {
       empty.className = "card empty";
       empty.setAttribute("aria-hidden", "true");
       shelf.appendChild(empty);
+      continue;
+    }
+
+    // 분석 전인 영화: 포스터만 흐리게 보이고, 눌러도 넘어가지 않음
+    if (f.upcoming) {
+      const soon = document.createElement("div");
+      soon.className = "card upcoming";
+      soon.tabIndex = 0;
+      soon.setAttribute("aria-label", `${f.title} (${f.year}) 분석 준비 중`);
+      soon.innerHTML = f.poster
+        ? `<img src="${esc(f.poster)}" alt="" loading="lazy" onerror="this.remove()">`
+        : `<span>${esc(f.title)}</span>`;
+      const showSoon = () => {
+        caption.innerHTML = `<b>${esc(f.title)}</b> <span class="mute">${esc(f.year)}</span><span class="line">Coming soon</span>`;
+      };
+      const hideSoon = () => { caption.textContent = hint; };
+      soon.addEventListener("mouseenter", showSoon);
+      soon.addEventListener("focus", showSoon);
+      soon.addEventListener("mouseleave", hideSoon);
+      soon.addEventListener("blur", hideSoon);
+      shelf.appendChild(soon);
       continue;
     }
 
@@ -161,7 +183,7 @@ const filmRoot = document.getElementById("film");
 
 if (filmRoot) {
   const id = new URLSearchParams(location.search).get("id");
-  const f = FILMS.find(x => x.id === id);
+  const f = FILMS.find(x => x.id === id && !x.upcoming);
 
   if (!f) {
     filmRoot.innerHTML = `<p class="missing">Film not found. <a href="./">Back to all films</a></p>`;
